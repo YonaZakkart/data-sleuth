@@ -67,6 +67,21 @@ ruff format --check .
 pytest
 ```
 
+## Deployment
+
+DataSleuth is prepared for Streamlit Community Cloud:
+
+1. Push the repository to GitHub.
+2. Create a new app pointing to `app.py`.
+3. Keep `requirements.txt` at the repository root.
+4. Make the repository public before deploying (planned for the `v1.0.0` release).
+
+The app needs no secrets or environment variables. Files are processed in memory and never stored.
+
+## Continuous integration
+
+GitHub Actions runs Ruff and the test suite on every pull request and on pushes to `main` and `dev`.
+
 ## Project structure
 
 ```text
