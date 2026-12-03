@@ -93,6 +93,15 @@ def profile(dataframe: pd.DataFrame) -> ProfileReport:
     )
 
 
+def is_identifier_column(column_profile: ColumnProfile | None, rows: int) -> bool:
+    """Return True when an integer column looks like an identifier."""
+    if column_profile is None or rows <= 1:
+        return False
+    if not column_profile.dtype.startswith(("int", "uint", "Int", "UInt")):
+        return False
+    return column_profile.unique_count / rows >= config.IDENTIFIER_UNIQUE_RATIO
+
+
 def _profile_column(name: str, series: pd.Series, rows: int) -> ColumnProfile:
     non_null = int(series.notna().sum())
     null_count = int(series.isna().sum())

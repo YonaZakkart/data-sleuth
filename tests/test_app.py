@@ -40,7 +40,7 @@ def test_app_loads_sample_dataset() -> None:
 
     assert len(app.exception) == 0
     assert len(app.error) == 0
-    assert len(app.dataframe) == 4
+    assert len(app.dataframe) == 5
     assert app.metric[0].value == "61"
     assert app.metric[1].value == "4"
     assert app.metric[2].value == "utf-8"
@@ -116,3 +116,26 @@ def test_app_shows_skipped_charts() -> None:
 
     assert [tab.label for tab in app.tabs] == ["Distributions"]
     assert any("Skipped charts" in item.label for item in app.expander)
+
+
+def test_app_shows_anomaly_section() -> None:
+    app = _run_app()
+    app.get_by_key("load-sample").click().run()
+
+    assert any(item.value == "Anomaly detection" for item in app.subheader)
+    assert app.metric[7].value == "61"
+    assert app.metric[8].value == "2"
+    assert int(app.metric[9].value) > 0
+
+    table = app.dataframe[4].value
+    assert 9500.0 in table["amount"].tolist()
+
+
+def test_app_anomaly_unavailable_without_numeric_columns() -> None:
+    rows = ["category,label"] + [f"c{index % 3},l{index % 2}" for index in range(30)]
+    payload = ("\n".join(rows) + "\n").encode()
+    app = _run_app()
+    app.get_by_key("csv-upload").upload("categorical.csv", payload).run()
+
+    assert any("No numeric columns available" in item.value for item in app.info)
+    assert len(app.dataframe) == 2
