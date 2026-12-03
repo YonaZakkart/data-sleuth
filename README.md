@@ -1,37 +1,36 @@
+![DataSleuth dashboard](assets/dashboard-banner.png)
+
 # DataSleuth
 
-> Turn raw data into meaningful insights.
+**Turn raw data into meaningful insights.**
 
-DataSleuth is a web application for exploratory data analysis. Upload a CSV file and get a structured report: data profiling, automatic charts, anomaly detection and plain-language insights, without writing code.
+A hackathon project built in December 2026.
 
-## Status
+DataSleuth is a web app for exploratory data analysis. Upload a CSV file and get a structured report with data profiling, automatic charts, anomaly detection and plain-language insights — without writing code.
 
-`v1.0.0` — MVP complete. DataSleuth covers CSV upload, validation, preview, data profiling, automatic charts, anomaly detection, evidence-based insights and a report summary. It is hardened with edge-case tests, handles 100,000-row files in about 1.5 seconds locally, includes a privacy note, runs CI and has pinned dependencies. The public demo will be available once the repository is made public and connected to Streamlit Community Cloud.
+[![CI](https://github.com/YonaZakkart/data-sleuth/actions/workflows/ci.yml/badge.svg)](https://github.com/YonaZakkart/data-sleuth/actions/workflows/ci.yml)
 
-## Current features
+## Why DataSleuth
 
-- CSV upload with size, row and column limits.
-- Encoding and delimiter detection, including BOM and Latin-1.
-- Dataset metadata and a 10-row preview.
-- Data profiling: dimensions, types, missing values, duplicates, constant columns and numeric statistics.
-- Automatic visualization: histograms, bar charts and scatter plots selected from the data types.
-- Anomaly detection: Isolation Forest over suitable numeric columns, with contextual row review.
-- Intelligent insights: deterministic findings with severity and evidence.
-- Report summary: key metrics, top finding and a reset action.
-- Robustness: validated with 101 tests and a 100,000-row pipeline under 2 seconds locally.
-- Privacy: files are processed in memory and never stored or sent externally.
-- Deployment-ready: GitHub Actions, pinned dependencies and Streamlit Community Cloud instructions.
-- Non-blocking quality warnings.
-- A bundled sample dataset.
+Most people have data but not the time or statistical background to inspect every column. DataSleuth automates the first pass: it shows what the dataset contains, what looks unusual and what deserves a closer look.
 
-## MVP features
+## What it does
 
-- **CSV upload**: validation, size limits and preview.
-- **Data profiling**: rows, columns, data types, descriptive statistics, missing values, duplicates and constant columns.
-- **Automatic visualization**: histograms, bar charts and scatter plots chosen from the data types.
-- **Anomaly detection**: Isolation Forest over suitable numeric columns.
-- **Intelligent insights**: deterministic, evidence-based findings in plain English.
-- **Dashboard**: an integrated, readable report.
+1. **Upload** a CSV file (up to 50 MB, 200,000 rows and 200 columns).
+2. **Review** the profile: types, missing values, duplicates, constant columns and numeric statistics.
+3. **Explore** automatic charts: distributions, category counts and relationships.
+4. **Check** potentially unusual rows found with Isolation Forest.
+5. **Read** evidence-based insights and a report summary.
+
+## Features
+
+- **CSV upload**: validation, encoding and delimiter detection, metadata and preview.
+- **Data profiling**: row and column counts, types, missing values, duplicates, constant columns and numeric statistics.
+- **Automatic visualization**: histograms, bar charts and scatter plots selected from the data types.
+- **Anomaly detection**: Isolation Forest over suitable numeric columns, with a contextual review table.
+- **Intelligent insights**: deterministic findings with severity and evidence.
+- **Report summary**: key metrics, top finding and a reset action.
+- **Privacy**: files are processed in memory and never stored or sent to external services.
 
 ## Stack
 
@@ -43,11 +42,6 @@ DataSleuth is a web application for exploratory data analysis. Upload a CSV file
 | Visualization | Plotly |
 | Testing | pytest |
 | Tooling | Ruff, pip and `requirements.txt` |
-| Deployment | Streamlit Community Cloud |
-
-## Privacy
-
-Uploaded files are processed in memory for the duration of the session. DataSleuth does not persist files, does not send data to external services and does not require an account in `v1.0.0`.
 
 ## Local development
 
@@ -67,21 +61,6 @@ ruff check .
 ruff format --check .
 pytest
 ```
-
-## Deployment
-
-DataSleuth is prepared for Streamlit Community Cloud:
-
-1. Push the repository to GitHub.
-2. Create a new app pointing to `app.py`.
-3. Keep `requirements.txt` at the repository root.
-4. Make the repository public before deploying (required for Streamlit Community Cloud).
-
-The app needs no secrets or environment variables. Files are processed in memory and never stored.
-
-## Continuous integration
-
-GitHub Actions runs Ruff and the test suite on every pull request and on pushes to `main` and `dev`.
 
 ## Project structure
 
@@ -103,21 +82,20 @@ data-sleuth/
 └── pyproject.toml
 ```
 
-## Roadmap
+## How it works
 
-| Version | Focus |
-|---------|-------|
-| `0.1.0` | CSV upload and preview |
-| `0.2.0` | Data profiling |
-| `0.3.0` | Automatic visualization |
-| `0.4.0` | Anomaly detection |
-| `0.5.0` | Intelligent insights |
-| `0.6.0` | Integrated dashboard |
-| `0.7.0` | Robustness and tests |
-| `0.8.0` | Product polish |
-| `0.9.0` | Deployment preparation |
-| `1.0.0` | MVP release |
+```mermaid
+flowchart LR
+    A[CSV upload] --> B[data_loader]
+    B --> C[data_profiler]
+    C --> D[visualizer]
+    C --> E[anomaly_detector]
+    C --> F[insights_generator]
+    E --> F
+    D --> G[Dashboard]
+    F --> G
+```
 
-## License
+## Notes
 
-TBD.
+DataSleuth is a hackathon MVP. It does not persist uploaded files, does not require an account and does not send data to external services.
