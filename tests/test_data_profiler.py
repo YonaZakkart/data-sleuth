@@ -5,7 +5,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from modules.data_profiler import profile
+from modules.data_profiler import is_identifier_column, profile
 
 SAMPLE_PATH = Path(__file__).parents[1] / "sample_data" / "transactions.csv"
 
@@ -159,3 +159,12 @@ def test_profile_sample_dataset() -> None:
     assert amount.stats["max"] == 9500.0
     assert age.null_count == 2
     assert age.null_pct == 3.28
+
+
+def test_identifier_helper() -> None:
+    dataframe = pd.DataFrame({"id": [1, 2, 3], "value": [1, 1, 2]})
+    report = profile(dataframe)
+    by_name = {item.name: item for item in report.column_profiles}
+
+    assert is_identifier_column(by_name["id"], 3) is True
+    assert is_identifier_column(by_name["value"], 3) is False
