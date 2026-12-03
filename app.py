@@ -23,6 +23,7 @@ RESULT_KEY = "load_result"
 PROFILE_KEY = "profile_report"
 ANOMALY_KEY = "anomaly_report"
 INSIGHTS_KEY = "insights"
+UPLOADER_VERSION_KEY = "uploader_version"
 FINGERPRINT_KEY = "load_fingerprint"
 ERROR_KEY = "load_error"
 
@@ -34,6 +35,7 @@ def main() -> None:
     st.title(config.APP_TITLE)
     st.caption(config.APP_TAGLINE)
 
+    uploader_version = st.session_state.get(UPLOADER_VERSION_KEY, 0)
     uploaded = st.file_uploader(
         "Upload a CSV file",
         type=["csv"],
@@ -42,7 +44,7 @@ def main() -> None:
             f"{config.MAX_ROWS:,} rows and {config.MAX_COLUMNS} columns."
         ),
         max_upload_size=config.MAX_FILE_SIZE_MB,
-        key="csv-upload",
+        key=f"csv-upload-{uploader_version}",
     )
 
     if uploaded is not None:
@@ -150,6 +152,8 @@ def _render_result(
 ) -> None:
     metadata = result.metadata
 
+    _render_summary(result, anomaly_report, insights)
+
     st.subheader("Dataset overview")
     st.caption(f"{metadata.file_name} | {metadata.size_bytes / 1024:.1f} KB")
 
@@ -171,6 +175,47 @@ def _render_result(
     _render_visualizations(result.dataframe, profile_report)
     _render_anomalies(result.dataframe, anomaly_report)
     _render_insights(insights)
+
+
+def _render_summary(
+    result: LoadResult,
+    anomaly_report: AnomalyReport,
+    insights: list[Insight],
+) -> None:
+    st.subheader("Report summary")
+
+    anomaly_count = (
+        f"{len(anomaly_report.anomaly_indices):,}" if anomaly_report.available else "n/a"
+    )
+    metrics = st.columns(4)
+    metrics[0].metric("Rows", f"{result.metadata.rows:,}")
+    metrics[1].metric("Columns", result.metadata.columns)
+    metrics[2].metric("Potentially unusual rows", anomaly_count)
+    metrics[3].metric("Insights", len(insights))
+
+    if insights:
+        top = next(
+            (item for item in insights if item.severity in ("critical", "warning")),
+            insights[0],
+        )
+        st.caption(f"Top finding: **{top.title}** - {top.evidence}")
+
+    if st.button("Clear dataset", key="clear-dataset"):
+        _clear_dataset()
+        st.rerun()
+
+
+def _clear_dataset() -> None:
+    st.session_state[UPLOADER_VERSION_KEY] = st.session_state.get(UPLOADER_VERSION_KEY, 0) + 1
+    for key in (
+        RESULT_KEY,
+        PROFILE_KEY,
+        ANOMALY_KEY,
+        INSIGHTS_KEY,
+        FINGERPRINT_KEY,
+        ERROR_KEY,
+    ):
+        st.session_state.pop(key, None)
 
 
 def _render_insights(insights: list[Insight]) -> None:
