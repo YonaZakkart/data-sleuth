@@ -6,7 +6,7 @@ DataSleuth is a web application for exploratory data analysis. Upload a CSV file
 
 ## Status
 
-`v0.9.0` is available: CSV upload, validation, preview, data profiling, automatic charts, anomaly detection, evidence-based insights and a report summary. The app is hardened with edge-case tests, handles 100,000-row files in about 1.5 seconds locally, includes a privacy note, runs CI and has pinned dependencies. The `v1.0.0` MVP release and public deployment are next.
+`v1.0.0` — MVP complete. DataSleuth covers CSV upload, validation, preview, data profiling, automatic charts, anomaly detection, evidence-based insights and a report summary. It is hardened with edge-case tests, handles 100,000-row files in about 1.5 seconds locally, includes a privacy note, runs CI and has pinned dependencies. The public demo will be available once the repository is made public and connected to Streamlit Community Cloud.
 
 ## Current features
 
@@ -75,7 +75,7 @@ DataSleuth is prepared for Streamlit Community Cloud:
 1. Push the repository to GitHub.
 2. Create a new app pointing to `app.py`.
 3. Keep `requirements.txt` at the repository root.
-4. Make the repository public before deploying (planned for the `v1.0.0` release).
+4. Make the repository public before deploying (required for Streamlit Community Cloud).
 
 The app needs no secrets or environment variables. Files are processed in memory and never stored.
 
