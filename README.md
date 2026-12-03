@@ -6,7 +6,7 @@ DataSleuth is a web application for exploratory data analysis. Upload a CSV file
 
 ## Status
 
-`v0.8.0` is available: CSV upload, validation, preview, data profiling, automatic charts, anomaly detection, evidence-based insights and a report summary. The app is hardened with edge-case tests, handles 100,000-row files in about 1.5 seconds locally and includes a privacy note. Deployment preparation is next toward the `v1.0.0` MVP.
+`v0.9.0` is available: CSV upload, validation, preview, data profiling, automatic charts, anomaly detection, evidence-based insights and a report summary. The app is hardened with edge-case tests, handles 100,000-row files in about 1.5 seconds locally, includes a privacy note, runs CI and has pinned dependencies. The `v1.0.0` MVP release and public deployment are next.
 
 ## Current features
 
@@ -20,6 +20,7 @@ DataSleuth is a web application for exploratory data analysis. Upload a CSV file
 - Report summary: key metrics, top finding and a reset action.
 - Robustness: validated with 101 tests and a 100,000-row pipeline under 2 seconds locally.
 - Privacy: files are processed in memory and never stored or sent externally.
+- Deployment-ready: GitHub Actions, pinned dependencies and Streamlit Community Cloud instructions.
 - Non-blocking quality warnings.
 - A bundled sample dataset.
 
@@ -66,6 +67,21 @@ ruff check .
 ruff format --check .
 pytest
 ```
+
+## Deployment
+
+DataSleuth is prepared for Streamlit Community Cloud:
+
+1. Push the repository to GitHub.
+2. Create a new app pointing to `app.py`.
+3. Keep `requirements.txt` at the repository root.
+4. Make the repository public before deploying (planned for the `v1.0.0` release).
+
+The app needs no secrets or environment variables. Files are processed in memory and never stored.
+
+## Continuous integration
+
+GitHub Actions runs Ruff and the test suite on every pull request and on pushes to `main` and `dev`.
 
 ## Project structure
 
