@@ -40,7 +40,7 @@ def test_app_loads_sample_dataset() -> None:
 
     assert len(app.exception) == 0
     assert len(app.error) == 0
-    assert len(app.dataframe) == 1
+    assert len(app.dataframe) == 3
     assert app.metric[0].value == "61"
     assert app.metric[1].value == "4"
     assert app.metric[2].value == "utf-8"
@@ -53,7 +53,7 @@ def test_app_loads_uploaded_csv() -> None:
 
     assert len(app.exception) == 0
     assert len(app.error) == 0
-    assert len(app.dataframe) == 1
+    assert len(app.dataframe) == 3
     assert app.metric[0].value == "1"
     assert app.metric[1].value == "2"
 
@@ -75,3 +75,22 @@ def test_app_shows_encoding_warning() -> None:
 
     assert len(app.warning) == 1
     assert "latin-1" in app.warning[0].value
+
+
+def test_app_shows_profiling_panel() -> None:
+    app = _run_app()
+    app.get_by_key("load-sample").click().run()
+
+    assert any(item.value == "Data profiling" for item in app.subheader)
+    assert app.metric[4].value == "1"
+    assert app.metric[5].value == "3"
+    assert app.metric[6].value == "0"
+    assert any("Numeric statistics" in item.value for item in app.markdown)
+
+
+def test_app_profiles_constant_column() -> None:
+    app = _run_app()
+    app.get_by_key("csv-upload").upload("constant.csv", b"a,b\n1,x\n1,y\n").run()
+
+    assert app.metric[6].value == "1"
+    assert any("single value" in item.value for item in app.warning)

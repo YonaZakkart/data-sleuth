@@ -6,13 +6,14 @@ DataSleuth is a web application for exploratory data analysis. Upload a CSV file
 
 ## Status
 
-`v0.1.0` is available: CSV upload, validation, metadata and preview. Data profiling, charts, anomaly detection and insights are in progress toward the `v1.0.0` MVP.
+`v0.2.0` is available: CSV upload, validation, preview and data profiling. Charts, anomaly detection and insights are in progress toward the `v1.0.0` MVP.
 
 ## Current features
 
 - CSV upload with size, row and column limits.
 - Encoding and delimiter detection, including BOM and Latin-1.
 - Dataset metadata and a 10-row preview.
+- Data profiling: dimensions, types, missing values, duplicates, constant columns and numeric statistics.
 - Non-blocking quality warnings.
 - A bundled sample dataset.
 

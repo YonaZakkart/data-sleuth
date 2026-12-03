@@ -4,17 +4,20 @@ import hashlib
 import logging
 from pathlib import Path
 
+import pandas as pd
 import streamlit as st
 from streamlit.runtime.uploaded_file_manager import UploadedFile
 
 from modules import config
 from modules.data_loader import LoadError, LoadResult, load_csv, preview
+from modules.data_profiler import ProfileReport, profile
 
 LOGGER = logging.getLogger(__name__)
 
 SAMPLE_PATH = Path(__file__).parent / "sample_data" / "transactions.csv"
 
 RESULT_KEY = "load_result"
+PROFILE_KEY = "profile_report"
 FINGERPRINT_KEY = "load_fingerprint"
 ERROR_KEY = "load_error"
 
@@ -55,7 +58,12 @@ def main() -> None:
         st.info("Upload a CSV file or load the sample dataset to get started.")
         return
 
-    _render_result(result)
+    profile_report = st.session_state.get(PROFILE_KEY)
+    if profile_report is None:
+        profile_report = profile(result.dataframe)
+        st.session_state[PROFILE_KEY] = profile_report
+
+    _render_result(result, profile_report)
 
 
 def _load_uploaded(uploaded: UploadedFile) -> None:
@@ -76,6 +84,7 @@ def _load_uploaded(uploaded: UploadedFile) -> None:
 
     st.session_state[RESULT_KEY] = result
     st.session_state[FINGERPRINT_KEY] = fingerprint
+    st.session_state.pop(PROFILE_KEY, None)
     st.session_state.pop(ERROR_KEY, None)
 
 
@@ -96,11 +105,13 @@ def _load_sample() -> None:
         return
 
     st.session_state[RESULT_KEY] = result
+    st.session_state.pop(PROFILE_KEY, None)
     st.session_state.pop(ERROR_KEY, None)
 
 
 def _store_error(message: str, fingerprint: tuple[str, int, str]) -> None:
     st.session_state.pop(RESULT_KEY, None)
+    st.session_state.pop(PROFILE_KEY, None)
     st.session_state[ERROR_KEY] = message
     st.session_state[FINGERPRINT_KEY] = fingerprint
 
@@ -110,7 +121,7 @@ def _reset_upload_state() -> None:
     st.session_state.pop(ERROR_KEY, None)
 
 
-def _render_result(result: LoadResult) -> None:
+def _render_result(result: LoadResult, profile_report: ProfileReport) -> None:
     metadata = result.metadata
 
     st.subheader("Dataset overview")
@@ -129,6 +140,66 @@ def _render_result(result: LoadResult) -> None:
     shown = min(config.PREVIEW_ROWS, metadata.rows)
     st.caption(f"Showing the first {shown:,} of {metadata.rows:,} rows.")
     st.dataframe(preview(result.dataframe), hide_index=True)
+
+    _render_profiling(profile_report)
+
+
+def _render_profiling(profile_report: ProfileReport) -> None:
+    st.subheader("Data profiling")
+
+    total_missing = sum(item.null_count for item in profile_report.column_profiles)
+    metrics = st.columns(3)
+    metrics[0].metric("Duplicate rows", f"{profile_report.duplicate_rows:,}")
+    metrics[1].metric("Missing cells", f"{total_missing:,}")
+    metrics[2].metric("Constant columns", len(profile_report.constant_columns))
+
+    for warning in profile_report.warnings:
+        st.warning(warning)
+
+    column_rows = [
+        {
+            "Column": item.name,
+            "Type": item.dtype,
+            "Non-null": item.non_null,
+            "Missing %": item.null_pct,
+            "Unique": item.unique_count,
+            "Constant": "Yes" if item.is_constant else "No",
+        }
+        for item in profile_report.column_profiles
+    ]
+    st.dataframe(
+        pd.DataFrame(column_rows),
+        hide_index=True,
+        height=_table_height(len(column_rows)),
+    )
+
+    numeric_rows = [
+        {
+            "Column": item.name,
+            "Min": _rounded(item.stats.get("min")),
+            "Max": _rounded(item.stats.get("max")),
+            "Mean": _rounded(item.stats.get("mean")),
+            "Median": _rounded(item.stats.get("median")),
+            "Std": _rounded(item.stats.get("std")),
+        }
+        for item in profile_report.column_profiles
+        if item.stats
+    ]
+    if numeric_rows:
+        st.markdown("**Numeric statistics**")
+        st.dataframe(
+            pd.DataFrame(numeric_rows),
+            hide_index=True,
+            height=_table_height(len(numeric_rows)),
+        )
+
+
+def _table_height(row_count: int) -> int:
+    return min(35 * (row_count + 1), 320)
+
+
+def _rounded(value: float | None) -> float | None:
+    return round(value, 2) if value is not None else None
 
 
 def _delimiter_label(delimiter: str) -> str:
