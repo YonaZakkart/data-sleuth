@@ -30,7 +30,11 @@ class ChartSpec:
 def select_charts(dataframe: pd.DataFrame, profile_report: ProfileReport) -> list[ChartSpec]:
     """Choose charts from the dataset profile without mutating the input."""
     specs: list[ChartSpec] = []
-    numeric = profile_report.numeric_columns
+    numeric = [
+        column
+        for column in profile_report.numeric_columns
+        if not _is_identifier(_column_profile(profile_report, column), profile_report.rows)
+    ]
     categorical = profile_report.categorical_columns
 
     for index, column in enumerate(numeric):
@@ -56,6 +60,8 @@ def select_charts(dataframe: pd.DataFrame, profile_report: ProfileReport) -> lis
             specs.append(_skipped_spec(column_profile, "Constant column."))
         elif column_profile.non_null == 0:
             specs.append(_skipped_spec(column_profile, "No values."))
+        elif _is_identifier(column_profile, profile_report.rows):
+            specs.append(_skipped_spec(column_profile, "Looks like an identifier."))
 
     return specs
 
@@ -108,5 +114,18 @@ def _skipped_spec(column_profile: ColumnProfile, reason: str) -> ChartSpec:
     return ChartSpec(kind, column_profile.name, None, title, reason)
 
 
+def _is_identifier(column_profile: ColumnProfile | None, rows: int) -> bool:
+    if column_profile is None or rows <= 1:
+        return False
+    unique_ratio = column_profile.unique_count / rows
+    return unique_ratio >= config.IDENTIFIER_UNIQUE_RATIO and _is_integer_dtype(
+        column_profile.dtype
+    )
+
+
 def _is_numeric_dtype(dtype: str) -> bool:
     return dtype.startswith(("int", "uint", "float", "Int", "UInt", "Float"))
+
+
+def _is_integer_dtype(dtype: str) -> bool:
+    return dtype.startswith(("int", "uint", "Int", "UInt"))
