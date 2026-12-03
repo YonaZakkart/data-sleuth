@@ -26,7 +26,7 @@ def _skipped(specs: list[ChartSpec]) -> list[ChartSpec]:
 
 
 def test_selects_histogram_and_bar() -> None:
-    dataframe = pd.DataFrame({"amount": [1, 2, 3], "category": ["a", "b", "a"]})
+    dataframe = pd.DataFrame({"amount": [1, 1, 2], "category": ["a", "b", "a"]})
 
     specs = _specs(dataframe)
 
@@ -36,7 +36,7 @@ def test_selects_histogram_and_bar() -> None:
 
 
 def test_limits_histograms() -> None:
-    dataframe = pd.DataFrame({f"n{index}": [1, 2, 3] for index in range(10)})
+    dataframe = pd.DataFrame({f"n{index}": [1, 1, 2] for index in range(10)})
 
     specs = _specs(dataframe)
 
@@ -60,9 +60,19 @@ def test_skips_high_cardinality_categorical() -> None:
     assert _chartable(specs, "bar") == []
 
 
+def test_skips_identifier_columns() -> None:
+    dataframe = pd.DataFrame({"id": [1, 2, 3], "value": [1, 1, 2]})
+
+    specs = _specs(dataframe)
+    skipped = {(spec.x, spec.skipped_reason) for spec in _skipped(specs)}
+
+    assert ("id", "Looks like an identifier.") in skipped
+    assert [spec.x for spec in _chartable(specs, "histogram")] == ["value"]
+
+
 def test_skips_constant_and_empty_columns() -> None:
     dataframe = pd.DataFrame(
-        {"constant": [1, 1, 1], "empty": [None, None, None], "value": [1, 2, 3]}
+        {"constant": [1, 1, 1], "empty": [None, None, None], "value": [1, 1, 2]}
     )
 
     specs = _specs(dataframe)
@@ -74,7 +84,7 @@ def test_skips_constant_and_empty_columns() -> None:
 
 
 def test_selects_scatter_pairs() -> None:
-    dataframe = pd.DataFrame({"a": [1, 2, 3, 4], "b": [2, 3, 4, 5], "c": [3, 4, 5, 6]})
+    dataframe = pd.DataFrame({"a": [1, 2, 1, 2, 3], "b": [2, 3, 2, 3, 4], "c": [3, 4, 3, 4, 5]})
 
     specs = _specs(dataframe)
     scatter = _chartable(specs, "scatter")
@@ -83,7 +93,7 @@ def test_selects_scatter_pairs() -> None:
 
 
 def test_limits_scatter_pairs() -> None:
-    dataframe = pd.DataFrame({f"n{index}": [1, 2, 3] for index in range(5)})
+    dataframe = pd.DataFrame({f"n{index}": [1, 1, 2] for index in range(5)})
 
     specs = _specs(dataframe)
 
@@ -97,7 +107,7 @@ def test_limits_scatter_pairs() -> None:
 
 
 def test_build_histogram_figure() -> None:
-    dataframe = pd.DataFrame({"amount": [1, 2, 3]})
+    dataframe = pd.DataFrame({"amount": [1.0, 2.0, 3.0]})
     spec = _chartable(_specs(dataframe), "histogram")[0]
 
     figure = build_figure(dataframe, spec)
@@ -119,7 +129,7 @@ def test_build_bar_figure() -> None:
 
 
 def test_build_scatter_figure() -> None:
-    dataframe = pd.DataFrame({"a": [1, 2, 3], "b": [2, 3, 4]})
+    dataframe = pd.DataFrame({"a": [1.0, 2.0, 3.0], "b": [2.0, 3.0, 4.0]})
     spec = _chartable(_specs(dataframe), "scatter")[0]
 
     figure = build_figure(dataframe, spec)
@@ -128,7 +138,9 @@ def test_build_scatter_figure() -> None:
 
 
 def test_scatter_sampling() -> None:
-    dataframe = pd.DataFrame({"a": range(6000), "b": range(6000)})
+    dataframe = pd.DataFrame(
+        {"a": [index % 100 for index in range(6000)], "b": [index % 50 for index in range(6000)]}
+    )
     spec = _chartable(_specs(dataframe), "scatter")[0]
 
     figure = build_figure(dataframe, spec)
@@ -148,7 +160,9 @@ def test_sample_dataset_specs() -> None:
 
     specs = _specs(dataframe)
 
-    assert len(_chartable(specs, "histogram")) == 3
+    assert len(_chartable(specs, "histogram")) == 2
     assert len(_chartable(specs, "bar")) == 1
-    assert len(_chartable(specs, "scatter")) == 3
-    assert _skipped(specs) == []
+    assert len(_chartable(specs, "scatter")) == 1
+    assert [(spec.x, spec.skipped_reason) for spec in _skipped(specs)] == [
+        ("transaction_id", "Looks like an identifier.")
+    ]

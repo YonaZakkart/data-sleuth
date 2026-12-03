@@ -11,6 +11,7 @@ from streamlit.runtime.uploaded_file_manager import UploadedFile
 from modules import config
 from modules.data_loader import LoadError, LoadResult, load_csv, preview
 from modules.data_profiler import ProfileReport, profile
+from modules.visualizer import build_figure, select_charts
 
 LOGGER = logging.getLogger(__name__)
 
@@ -142,6 +143,43 @@ def _render_result(result: LoadResult, profile_report: ProfileReport) -> None:
     st.dataframe(preview(result.dataframe), hide_index=True)
 
     _render_profiling(profile_report)
+    _render_visualizations(result.dataframe, profile_report)
+
+
+def _render_visualizations(dataframe: pd.DataFrame, profile_report: ProfileReport) -> None:
+    st.subheader("Visualizations")
+
+    specs = select_charts(dataframe, profile_report)
+    chartable = [spec for spec in specs if spec.skipped_reason is None]
+    skipped = [spec for spec in specs if spec.skipped_reason is not None]
+
+    if not chartable:
+        st.info("No charts are available for this dataset.")
+    else:
+        groups = {
+            "Distributions": [spec for spec in chartable if spec.kind == "histogram"],
+            "Categories": [spec for spec in chartable if spec.kind == "bar"],
+            "Relationships": [spec for spec in chartable if spec.kind == "scatter"],
+        }
+        labels = [label for label, items in groups.items() if items]
+        tabs = st.tabs(labels)
+        for tab, label in zip(tabs, labels, strict=True):
+            with tab:
+                for spec in groups[label]:
+                    key = f"chart-{spec.kind}-{spec.x}-{spec.y or 'none'}"
+                    st.plotly_chart(build_figure(dataframe, spec), key=key)
+
+    if skipped:
+        with st.expander(f"Skipped charts ({len(skipped)})"):
+            rows = [
+                {"Column": spec.x, "Chart": spec.kind, "Reason": spec.skipped_reason}
+                for spec in skipped
+            ]
+            st.dataframe(
+                pd.DataFrame(rows),
+                hide_index=True,
+                height=_table_height(len(rows)),
+            )
 
 
 def _render_profiling(profile_report: ProfileReport) -> None:
