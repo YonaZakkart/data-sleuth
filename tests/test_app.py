@@ -193,3 +193,29 @@ def test_app_clear_error() -> None:
 
     assert len(app.error) == 0
     assert any("get started" in item.value for item in app.info)
+
+
+def test_app_handles_all_null_column() -> None:
+    rows = ["value,empty"] + [f"{index}," for index in range(30)]
+    payload = ("\n".join(rows) + "\n").encode()
+    app = _run_app()
+    app.get_by_key(UPLOADER_KEY).upload("nulls.csv", payload).run()
+
+    assert any("no values" in item.value for item in app.warning)
+    assert any("High missing values in empty" in item.value for item in app.error)
+    assert any("Skipped charts" in item.label for item in app.expander)
+
+
+def test_app_warns_on_duplicate_headers() -> None:
+    app = _run_app()
+    app.get_by_key(UPLOADER_KEY).upload("dupes.csv", b"a,a,b\n1,2,3\n").run()
+
+    assert any("Duplicate column names" in item.value for item in app.warning)
+
+
+def test_app_handles_single_column() -> None:
+    app = _run_app()
+    app.get_by_key(UPLOADER_KEY).upload("single.csv", b"name\nAna\nLuis\n").run()
+
+    assert len(app.exception) == 0
+    assert any(item.value == "Visualizations" for item in app.subheader)

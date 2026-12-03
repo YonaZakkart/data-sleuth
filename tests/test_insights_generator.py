@@ -141,3 +141,26 @@ def test_sample_dataset_insights() -> None:
     assert len(insights) >= 4
     assert all(item.evidence for item in insights)
     assert all(item.title and item.description for item in insights)
+
+
+def test_dominant_category_requires_strict_majority() -> None:
+    dataframe = pd.DataFrame({"category": ["A"] * 5 + ["B"] * 5})
+
+    insights = _generate(dataframe)
+
+    assert not any(item.code == "dominant_category" for item in insights)
+
+
+def test_dominant_category_not_for_single_row() -> None:
+    dataframe = pd.DataFrame({"category": ["A"]})
+
+    insights = _generate(dataframe)
+
+    assert not any(item.code == "dominant_category" for item in insights)
+
+
+def test_empty_dataframe_has_no_insights() -> None:
+    empty = pd.DataFrame()
+    anomaly = AnomalyReport(False, "Not enough rows", 0, [], [], [], [])
+
+    assert generate(empty, profile(empty), anomaly) == []

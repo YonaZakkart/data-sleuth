@@ -183,6 +183,8 @@ def _extreme_values(dataframe: pd.DataFrame, profile_report: ProfileReport) -> l
 
 
 def _dominant_categories(dataframe: pd.DataFrame, profile_report: ProfileReport) -> list[Insight]:
+    if profile_report.rows < 2:
+        return []
     insights: list[Insight] = []
     for column in profile_report.column_profiles:
         if column.name not in profile_report.categorical_columns:
@@ -195,7 +197,7 @@ def _dominant_categories(dataframe: pd.DataFrame, profile_report: ProfileReport)
         top_value = counts.index[0]
         top_count = int(counts.iloc[0])
         share = top_count / column.non_null
-        if share < 0.5:
+        if share <= 0.5:
             continue
         insights.append(
             Insight(

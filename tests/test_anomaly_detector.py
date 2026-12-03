@@ -131,3 +131,12 @@ def test_empty_dataframe_is_unavailable() -> None:
 
     assert report.available is False
     assert report.reason == "Not enough rows to detect anomalies."
+
+
+def test_ignores_all_null_numeric_column() -> None:
+    dataframe = pd.DataFrame({"empty": [None] * 30, "value": [index % 5 for index in range(30)]})
+
+    report = detect(dataframe)
+
+    assert report.available is True
+    assert report.columns_used == ["value"]
