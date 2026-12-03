@@ -70,6 +70,7 @@ def test_app_reports_load_error() -> None:
     assert len(app.exception) == 0
     assert len(app.error) == 1
     assert "empty" in app.error[0].value
+    assert any("Only CSV files" in item.value for item in app.caption)
     assert len(app.dataframe) == 0
 
 
@@ -176,3 +177,19 @@ def test_app_clear_dataset() -> None:
 
     assert any("get started" in item.value for item in app.info)
     assert not any(item.value == "Report summary" for item in app.subheader)
+
+
+def test_app_shows_getting_started() -> None:
+    app = _run_app()
+
+    assert any("How it works" in item.value for item in app.markdown)
+    assert any("Upload" in item.value for item in app.markdown)
+
+
+def test_app_clear_error() -> None:
+    app = _run_app()
+    app.get_by_key(UPLOADER_KEY).upload("empty.csv", b"").run()
+    app.get_by_key("clear-error").click().run()
+
+    assert len(app.error) == 0
+    assert any("get started" in item.value for item in app.info)
