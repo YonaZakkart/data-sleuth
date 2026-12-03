@@ -9,6 +9,7 @@ import streamlit as st
 from streamlit.runtime.uploaded_file_manager import UploadedFile
 
 from modules import config
+from modules.anomaly_detector import AnomalyReport, detect
 from modules.data_loader import LoadError, LoadResult, load_csv, preview
 from modules.data_profiler import ProfileReport, profile
 from modules.visualizer import build_figure, select_charts
@@ -19,6 +20,7 @@ SAMPLE_PATH = Path(__file__).parent / "sample_data" / "transactions.csv"
 
 RESULT_KEY = "load_result"
 PROFILE_KEY = "profile_report"
+ANOMALY_KEY = "anomaly_report"
 FINGERPRINT_KEY = "load_fingerprint"
 ERROR_KEY = "load_error"
 
@@ -64,7 +66,12 @@ def main() -> None:
         profile_report = profile(result.dataframe)
         st.session_state[PROFILE_KEY] = profile_report
 
-    _render_result(result, profile_report)
+    anomaly_report = st.session_state.get(ANOMALY_KEY)
+    if anomaly_report is None:
+        anomaly_report = detect(result.dataframe)
+        st.session_state[ANOMALY_KEY] = anomaly_report
+
+    _render_result(result, profile_report, anomaly_report)
 
 
 def _load_uploaded(uploaded: UploadedFile) -> None:
@@ -86,6 +93,7 @@ def _load_uploaded(uploaded: UploadedFile) -> None:
     st.session_state[RESULT_KEY] = result
     st.session_state[FINGERPRINT_KEY] = fingerprint
     st.session_state.pop(PROFILE_KEY, None)
+    st.session_state.pop(ANOMALY_KEY, None)
     st.session_state.pop(ERROR_KEY, None)
 
 
@@ -107,12 +115,14 @@ def _load_sample() -> None:
 
     st.session_state[RESULT_KEY] = result
     st.session_state.pop(PROFILE_KEY, None)
+    st.session_state.pop(ANOMALY_KEY, None)
     st.session_state.pop(ERROR_KEY, None)
 
 
 def _store_error(message: str, fingerprint: tuple[str, int, str]) -> None:
     st.session_state.pop(RESULT_KEY, None)
     st.session_state.pop(PROFILE_KEY, None)
+    st.session_state.pop(ANOMALY_KEY, None)
     st.session_state[ERROR_KEY] = message
     st.session_state[FINGERPRINT_KEY] = fingerprint
 
@@ -122,7 +132,11 @@ def _reset_upload_state() -> None:
     st.session_state.pop(ERROR_KEY, None)
 
 
-def _render_result(result: LoadResult, profile_report: ProfileReport) -> None:
+def _render_result(
+    result: LoadResult,
+    profile_report: ProfileReport,
+    anomaly_report: AnomalyReport,
+) -> None:
     metadata = result.metadata
 
     st.subheader("Dataset overview")
@@ -144,6 +158,55 @@ def _render_result(result: LoadResult, profile_report: ProfileReport) -> None:
 
     _render_profiling(profile_report)
     _render_visualizations(result.dataframe, profile_report)
+    _render_anomalies(result.dataframe, anomaly_report)
+
+
+def _render_anomalies(dataframe: pd.DataFrame, anomaly_report: AnomalyReport) -> None:
+    st.subheader("Anomaly detection")
+
+    if not anomaly_report.available:
+        st.info(anomaly_report.reason or "Anomaly detection is not available.")
+        for warning in anomaly_report.warnings:
+            st.warning(warning)
+        return
+
+    metrics = st.columns(3)
+    metrics[0].metric("Rows analyzed", f"{anomaly_report.rows_used:,}")
+    metrics[1].metric("Columns used", len(anomaly_report.columns_used))
+    metrics[2].metric(
+        "Potentially unusual rows",
+        f"{len(anomaly_report.anomaly_indices):,}",
+    )
+    st.caption(
+        "Rows are flagged as statistically unusual, not as errors or fraud. "
+        "Review them with context."
+    )
+
+    for warning in anomaly_report.warnings:
+        st.warning(warning)
+
+    if not anomaly_report.anomaly_indices:
+        st.info("No potentially unusual rows were found.")
+        return
+
+    shown_indices = anomaly_report.anomaly_indices[: config.MAX_ANOMALY_ROWS_SHOWN]
+    shown_scores = anomaly_report.scores[: config.MAX_ANOMALY_ROWS_SHOWN]
+    table = dataframe.loc[shown_indices, anomaly_report.columns_used].copy()
+    table.insert(0, "Row", [index + 1 for index in shown_indices])
+    table["Score"] = [round(score, 4) for score in shown_scores]
+
+    st.caption("Row numbers are 1-based data rows. Lower scores are more unusual.")
+    st.dataframe(
+        table,
+        hide_index=True,
+        height=_table_height(len(table)),
+    )
+
+    if len(anomaly_report.anomaly_indices) > len(shown_indices):
+        st.caption(
+            f"Showing the {len(shown_indices)} most unusual of "
+            f"{len(anomaly_report.anomaly_indices)} flagged rows."
+        )
 
 
 def _render_visualizations(dataframe: pd.DataFrame, profile_report: ProfileReport) -> None:
