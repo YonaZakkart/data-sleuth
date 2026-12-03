@@ -58,11 +58,21 @@ def main() -> None:
     error = st.session_state.get(ERROR_KEY)
     if error:
         st.error(error)
+        st.caption("Only CSV files up to 50 MB, 200,000 rows and 200 columns are supported.")
+        if st.button("Clear and start over", key="clear-error"):
+            _clear_dataset()
+            st.rerun()
         return
 
     result = st.session_state.get(RESULT_KEY)
     if result is None:
         st.info("Upload a CSV file or load the sample dataset to get started.")
+        st.markdown(
+            "**How it works**\n\n"
+            "1. **Upload** a CSV file up to 50 MB.\n"
+            "2. **Review** the profile, charts and anomalies.\n"
+            "3. **Read** the insights and decide what to check next."
+        )
         return
 
     profile_report = st.session_state.get(PROFILE_KEY)
