@@ -33,7 +33,7 @@ def main() -> None:
             f"Up to {config.MAX_FILE_SIZE_MB} MB, "
             f"{config.MAX_ROWS:,} rows and {config.MAX_COLUMNS} columns."
         ),
-        max_upload_size=config.MAX_FILE_SIZE_BYTES,
+        max_upload_size=config.MAX_FILE_SIZE_MB,
         key="csv-upload",
     )
 
@@ -116,13 +116,11 @@ def _render_result(result: LoadResult) -> None:
     st.subheader("Dataset overview")
     st.caption(f"{metadata.file_name} | {metadata.size_bytes / 1024:.1f} KB")
 
-    top = st.columns(2)
-    top[0].metric("Rows", f"{metadata.rows:,}")
-    top[1].metric("Columns", metadata.columns)
-
-    bottom = st.columns(2)
-    bottom[0].metric("Encoding", metadata.encoding)
-    bottom[1].metric("Delimiter", _delimiter_label(metadata.delimiter))
+    metrics = st.columns(4)
+    metrics[0].metric("Rows", f"{metadata.rows:,}")
+    metrics[1].metric("Columns", metadata.columns)
+    metrics[2].metric("Encoding", metadata.encoding)
+    metrics[3].metric("Delimiter", _delimiter_label(metadata.delimiter))
 
     for warning in result.warnings:
         st.warning(warning)

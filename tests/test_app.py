@@ -4,6 +4,8 @@ from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
+from modules import config
+
 APP_PATH = Path(__file__).parents[1] / "app.py"
 
 
@@ -24,6 +26,12 @@ def test_app_prompts_for_file() -> None:
 
     assert len(app.file_uploader) == 1
     assert any("get started" in item.value for item in app.info)
+
+
+def test_uploader_enforces_size_limit() -> None:
+    app = _run_app()
+
+    assert app.file_uploader[0].proto.max_upload_size_mb == config.MAX_FILE_SIZE_MB
 
 
 def test_app_loads_sample_dataset() -> None:
