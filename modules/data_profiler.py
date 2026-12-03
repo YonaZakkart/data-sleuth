@@ -106,7 +106,7 @@ def _profile_column(name: str, series: pd.Series, rows: int) -> ColumnProfile:
         null_count=null_count,
         null_pct=null_pct,
         unique_count=unique_count,
-        is_constant=non_null > 0 and unique_count == 1,
+        is_constant=rows > 1 and non_null > 0 and unique_count == 1,
         stats=_numeric_stats(series) if _is_numeric(series) else {},
     )
 

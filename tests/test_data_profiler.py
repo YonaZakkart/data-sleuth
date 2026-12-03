@@ -91,6 +91,14 @@ def test_profile_omits_std_for_single_value() -> None:
     assert "std" not in stats
 
 
+def test_profile_does_not_flag_single_row_as_constant() -> None:
+    dataframe = pd.DataFrame({"a": [1], "b": ["x"]})
+
+    report = profile(dataframe)
+
+    assert report.constant_columns == []
+
+
 def test_profile_treats_booleans_as_categorical() -> None:
     dataframe = pd.DataFrame({"flag": [True, False, True]})
 
