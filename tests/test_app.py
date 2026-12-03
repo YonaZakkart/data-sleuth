@@ -219,3 +219,9 @@ def test_app_handles_single_column() -> None:
 
     assert len(app.exception) == 0
     assert any(item.value == "Visualizations" for item in app.subheader)
+
+
+def test_app_shows_privacy_note() -> None:
+    app = _run_app()
+
+    assert any("never stores" in item.value for item in app.caption)

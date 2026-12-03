@@ -56,16 +56,15 @@ def main() -> None:
             _load_sample()
 
     error = st.session_state.get(ERROR_KEY)
+    result = st.session_state.get(RESULT_KEY)
+
     if error:
         st.error(error)
         st.caption("Only CSV files up to 50 MB, 200,000 rows and 200 columns are supported.")
         if st.button("Clear and start over", key="clear-error"):
             _clear_dataset()
             st.rerun()
-        return
-
-    result = st.session_state.get(RESULT_KEY)
-    if result is None:
+    elif result is None:
         st.info("Upload a CSV file or load the sample dataset to get started.")
         st.markdown(
             "**How it works**\n\n"
@@ -73,24 +72,25 @@ def main() -> None:
             "2. **Review** the profile, charts and anomalies.\n"
             "3. **Read** the insights and decide what to check next."
         )
-        return
+    else:
+        profile_report = st.session_state.get(PROFILE_KEY)
+        if profile_report is None:
+            profile_report = profile(result.dataframe)
+            st.session_state[PROFILE_KEY] = profile_report
 
-    profile_report = st.session_state.get(PROFILE_KEY)
-    if profile_report is None:
-        profile_report = profile(result.dataframe)
-        st.session_state[PROFILE_KEY] = profile_report
+        anomaly_report = st.session_state.get(ANOMALY_KEY)
+        if anomaly_report is None:
+            anomaly_report = detect(result.dataframe)
+            st.session_state[ANOMALY_KEY] = anomaly_report
 
-    anomaly_report = st.session_state.get(ANOMALY_KEY)
-    if anomaly_report is None:
-        anomaly_report = detect(result.dataframe)
-        st.session_state[ANOMALY_KEY] = anomaly_report
+        insights = st.session_state.get(INSIGHTS_KEY)
+        if insights is None:
+            insights = generate(result.dataframe, profile_report, anomaly_report)
+            st.session_state[INSIGHTS_KEY] = insights
 
-    insights = st.session_state.get(INSIGHTS_KEY)
-    if insights is None:
-        insights = generate(result.dataframe, profile_report, anomaly_report)
-        st.session_state[INSIGHTS_KEY] = insights
+        _render_result(result, profile_report, anomaly_report, insights)
 
-    _render_result(result, profile_report, anomaly_report, insights)
+    _render_footer()
 
 
 def _load_uploaded(uploaded: UploadedFile) -> None:
@@ -319,7 +319,7 @@ def _render_visualizations(dataframe: pd.DataFrame, profile_report: ProfileRepor
             with tab:
                 for spec in groups[label]:
                     key = f"chart-{spec.kind}-{spec.x}-{spec.y or 'none'}"
-                    st.plotly_chart(build_figure(dataframe, spec), key=key)
+                    st.plotly_chart(build_figure(dataframe, spec), key=key, alt=spec.title)
 
     if skipped:
         with st.expander(f"Skipped charts ({len(skipped)})"):
@@ -390,6 +390,11 @@ def _table_height(row_count: int) -> int:
 
 def _rounded(value: float | None) -> float | None:
     return round(value, 2) if value is not None else None
+
+
+def _render_footer() -> None:
+    st.divider()
+    st.caption("DataSleuth processes files in memory and never stores or sends your data.")
 
 
 def _delimiter_label(delimiter: str) -> str:
