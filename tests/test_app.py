@@ -1,0 +1,77 @@
+"""Tests for the Streamlit entry point."""
+
+from pathlib import Path
+
+from streamlit.testing.v1 import AppTest
+
+from modules import config
+
+APP_PATH = Path(__file__).parents[1] / "app.py"
+
+
+def _run_app() -> AppTest:
+    return AppTest.from_file(str(APP_PATH)).run()
+
+
+def test_app_renders_header() -> None:
+    app = _run_app()
+
+    assert len(app.exception) == 0
+    assert app.title[0].value == "DataSleuth"
+    assert "meaningful insights" in app.caption[0].value
+
+
+def test_app_prompts_for_file() -> None:
+    app = _run_app()
+
+    assert len(app.file_uploader) == 1
+    assert any("get started" in item.value for item in app.info)
+
+
+def test_uploader_enforces_size_limit() -> None:
+    app = _run_app()
+
+    assert app.file_uploader[0].proto.max_upload_size_mb == config.MAX_FILE_SIZE_MB
+
+
+def test_app_loads_sample_dataset() -> None:
+    app = _run_app()
+    app.get_by_key("load-sample").click().run()
+
+    assert len(app.exception) == 0
+    assert len(app.error) == 0
+    assert len(app.dataframe) == 1
+    assert app.metric[0].value == "61"
+    assert app.metric[1].value == "4"
+    assert app.metric[2].value == "utf-8"
+    assert app.metric[3].value == ","
+
+
+def test_app_loads_uploaded_csv() -> None:
+    app = _run_app()
+    app.get_by_key("csv-upload").upload("data.csv", b"a,b\n1,2\n").run()
+
+    assert len(app.exception) == 0
+    assert len(app.error) == 0
+    assert len(app.dataframe) == 1
+    assert app.metric[0].value == "1"
+    assert app.metric[1].value == "2"
+
+
+def test_app_reports_load_error() -> None:
+    app = _run_app()
+    app.get_by_key("csv-upload").upload("empty.csv", b"").run()
+
+    assert len(app.exception) == 0
+    assert len(app.error) == 1
+    assert "empty" in app.error[0].value
+    assert len(app.dataframe) == 0
+
+
+def test_app_shows_encoding_warning() -> None:
+    app = _run_app()
+    payload = "nombre;ciudad\nJosé;Córdoba\n".encode("latin-1")
+    app.get_by_key("csv-upload").upload("latin1.csv", payload).run()
+
+    assert len(app.warning) == 1
+    assert "latin-1" in app.warning[0].value
