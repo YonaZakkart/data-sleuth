@@ -12,6 +12,7 @@ from modules import config
 from modules.anomaly_detector import AnomalyReport, detect
 from modules.data_loader import LoadError, LoadResult, load_csv, preview
 from modules.data_profiler import ProfileReport, profile
+from modules.insights_generator import Insight, generate
 from modules.visualizer import build_figure, select_charts
 
 LOGGER = logging.getLogger(__name__)
@@ -21,6 +22,7 @@ SAMPLE_PATH = Path(__file__).parent / "sample_data" / "transactions.csv"
 RESULT_KEY = "load_result"
 PROFILE_KEY = "profile_report"
 ANOMALY_KEY = "anomaly_report"
+INSIGHTS_KEY = "insights"
 FINGERPRINT_KEY = "load_fingerprint"
 ERROR_KEY = "load_error"
 
@@ -71,7 +73,12 @@ def main() -> None:
         anomaly_report = detect(result.dataframe)
         st.session_state[ANOMALY_KEY] = anomaly_report
 
-    _render_result(result, profile_report, anomaly_report)
+    insights = st.session_state.get(INSIGHTS_KEY)
+    if insights is None:
+        insights = generate(result.dataframe, profile_report, anomaly_report)
+        st.session_state[INSIGHTS_KEY] = insights
+
+    _render_result(result, profile_report, anomaly_report, insights)
 
 
 def _load_uploaded(uploaded: UploadedFile) -> None:
@@ -94,6 +101,7 @@ def _load_uploaded(uploaded: UploadedFile) -> None:
     st.session_state[FINGERPRINT_KEY] = fingerprint
     st.session_state.pop(PROFILE_KEY, None)
     st.session_state.pop(ANOMALY_KEY, None)
+    st.session_state.pop(INSIGHTS_KEY, None)
     st.session_state.pop(ERROR_KEY, None)
 
 
@@ -116,6 +124,7 @@ def _load_sample() -> None:
     st.session_state[RESULT_KEY] = result
     st.session_state.pop(PROFILE_KEY, None)
     st.session_state.pop(ANOMALY_KEY, None)
+    st.session_state.pop(INSIGHTS_KEY, None)
     st.session_state.pop(ERROR_KEY, None)
 
 
@@ -123,6 +132,7 @@ def _store_error(message: str, fingerprint: tuple[str, int, str]) -> None:
     st.session_state.pop(RESULT_KEY, None)
     st.session_state.pop(PROFILE_KEY, None)
     st.session_state.pop(ANOMALY_KEY, None)
+    st.session_state.pop(INSIGHTS_KEY, None)
     st.session_state[ERROR_KEY] = message
     st.session_state[FINGERPRINT_KEY] = fingerprint
 
@@ -136,6 +146,7 @@ def _render_result(
     result: LoadResult,
     profile_report: ProfileReport,
     anomaly_report: AnomalyReport,
+    insights: list[Insight],
 ) -> None:
     metadata = result.metadata
 
@@ -159,6 +170,29 @@ def _render_result(
     _render_profiling(profile_report)
     _render_visualizations(result.dataframe, profile_report)
     _render_anomalies(result.dataframe, anomaly_report)
+    _render_insights(insights)
+
+
+def _render_insights(insights: list[Insight]) -> None:
+    st.subheader("Insights")
+
+    if not insights:
+        st.info("No notable findings were detected.")
+        return
+
+    st.caption("Findings are derived from the computed metrics; review them with context.")
+    for insight in insights:
+        message = (
+            f"**{insight.title}** ({insight.severity})\n\n"
+            f"{insight.description}\n\n"
+            f"*{insight.evidence}*"
+        )
+        if insight.severity == "critical":
+            st.error(message)
+        elif insight.severity == "warning":
+            st.warning(message)
+        else:
+            st.info(message)
 
 
 def _render_anomalies(dataframe: pd.DataFrame, anomaly_report: AnomalyReport) -> None:

@@ -78,7 +78,10 @@ def _duplicate_rows(profile_report: ProfileReport) -> list[Insight]:
     if count == 0:
         return []
     label = "row" if count == 1 else "rows"
-    verb = "is" if count == 1 else "are"
+    if count == 1:
+        evidence = f"1 of {profile_report.rows} rows is an exact duplicate."
+    else:
+        evidence = f"{count} of {profile_report.rows} rows are exact duplicates."
     return [
         Insight(
             code="duplicate_rows",
@@ -88,7 +91,7 @@ def _duplicate_rows(profile_report: ProfileReport) -> list[Insight]:
                 f"The dataset contains {count} duplicate {label}. "
                 "Review them before drawing conclusions."
             ),
-            evidence=(f"{count} of {profile_report.rows} rows {verb} exact duplicates."),
+            evidence=evidence,
         )
     ]
 
