@@ -40,7 +40,7 @@ def test_app_loads_sample_dataset() -> None:
 
     assert len(app.exception) == 0
     assert len(app.error) == 0
-    assert len(app.dataframe) == 3
+    assert len(app.dataframe) == 4
     assert app.metric[0].value == "61"
     assert app.metric[1].value == "4"
     assert app.metric[2].value == "utf-8"
@@ -94,3 +94,25 @@ def test_app_profiles_constant_column() -> None:
 
     assert app.metric[6].value == "1"
     assert any("single value" in item.value for item in app.warning)
+
+
+def test_app_shows_visualizations() -> None:
+    app = _run_app()
+    app.get_by_key("load-sample").click().run()
+
+    assert any(item.value == "Visualizations" for item in app.subheader)
+    assert [tab.label for tab in app.tabs] == [
+        "Distributions",
+        "Categories",
+        "Relationships",
+    ]
+
+
+def test_app_shows_skipped_charts() -> None:
+    rows = ["category,value"] + [f"c{index},{index % 5}" for index in range(25)]
+    payload = ("\n".join(rows) + "\n").encode()
+    app = _run_app()
+    app.get_by_key("csv-upload").upload("many.csv", payload).run()
+
+    assert [tab.label for tab in app.tabs] == ["Distributions"]
+    assert any("Skipped charts" in item.label for item in app.expander)
