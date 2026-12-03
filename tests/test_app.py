@@ -139,3 +139,14 @@ def test_app_anomaly_unavailable_without_numeric_columns() -> None:
 
     assert any("No numeric columns available" in item.value for item in app.info)
     assert len(app.dataframe) == 2
+
+
+def test_app_shows_insights() -> None:
+    app = _run_app()
+    app.get_by_key("load-sample").click().run()
+
+    assert any(item.value == "Insights" for item in app.subheader)
+    assert any("Duplicate rows detected" in item.value for item in app.warning)
+    assert any("Extreme values in amount" in item.value for item in app.warning)
+    assert any("Potentially unusual rows detected" in item.value for item in app.warning)
+    assert any("amount varies widely" in item.value for item in app.info)
