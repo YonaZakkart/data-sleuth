@@ -166,3 +166,9 @@ def test_sample_dataset_specs() -> None:
     assert [(spec.x, spec.skipped_reason) for spec in _skipped(specs)] == [
         ("transaction_id", "Looks like an identifier.")
     ]
+
+
+def test_empty_dataframe_has_no_charts() -> None:
+    empty = pd.DataFrame()
+
+    assert select_charts(empty, profile(empty)) == []
